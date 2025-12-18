@@ -1,0 +1,25 @@
+{
+  "workbench.colorCustomizations": {
+    "activityBar.activeBackground": "#670404",
+    "activityBar.background": "#670404",
+    "activityBar.foreground": "#e7e7e7",
+    "activityBar.inactiveForeground": "#e7e7e799",
+    "activityBarBadge.background": "#057b05",
+    "activityBarBadge.foreground": "#e7e7e7",
+    "commandCenter.border": "#e7e7e799",
+    "sash.hoverBorder": "#670404",
+    "statusBar.background": "#360202",
+    "statusBar.foreground": "#e7e7e7",
+    "statusBarItem.hoverBackground": "#670404",
+    "statusBarItem.remoteBackground": "#360202",
+    "statusBarItem.remoteForeground": "#e7e7e7",
+    "titleBar.activeBackground": "#360202",
+    "titleBar.activeForeground": "#e7e7e7",
+    "titleBar.inactiveBackground": "#36020299",
+    "titleBar.inactiveForeground": "#e7e7e799"
+  },
+  "peacock.color": "#360202",
+  "rubocop.autocorrect": false,
+  "rubocop.safeAutocorrect": false,
+  "rubocop.commandPath": "/home/koehler/.rvm/gems/ruby-3.4.7/bin/rubocop"
+}

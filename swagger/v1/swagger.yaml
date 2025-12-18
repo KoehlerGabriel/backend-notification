@@ -1,0 +1,540 @@
+openapi: 3.0.3
+info:
+  title: Vibbra Notifications API
+  description: |
+    API GraphQL para sistema de notificações multi-canal (Email, SMS, Web Push).
+    
+    ## Endpoint GraphQL
+    
+    Todas as operações são feitas através de um único endpoint GraphQL:
+    
+    ```
+    POST /graphql
+    Content-Type: application/json
+    ```
+    
+    O corpo da requisição deve conter:
+    ```json
+    {
+      "query": "sua query ou mutation GraphQL",
+      "variables": { "variáveis": "opcionais" }
+    }
+    ```
+    
+    ## Interface GraphiQL
+    
+    Em desenvolvimento, acesse `/graphiql` para uma interface interativa.
+    
+  version: 1.0.0
+  contact:
+    name: API Support
+servers:
+  - url: http://localhost:3000
+    description: Desenvolvimento
+
+paths:
+  /graphql:
+    post:
+      summary: Endpoint GraphQL
+      description: Endpoint único para todas as operações GraphQL
+      tags:
+        - GraphQL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GraphQLRequest'
+            examples:
+              listApplications:
+                summary: Listar Aplicações
+                value:
+                  query: |
+                    query {
+                      applications {
+                        id
+                        name
+                        channels {
+                          channel
+                          enabled
+                        }
+                      }
+                    }
+              getApplication:
+                summary: Buscar Aplicação por ID
+                value:
+                  query: |
+                    query($id: ID!) {
+                      application(id: $id) {
+                        id
+                        name
+                        channels {
+                          channel
+                          enabled
+                          emailConfiguration {
+                            smtpHost
+                            smtpPort
+                            fromEmail
+                          }
+                          webPushConfiguration {
+                            vapidPublicKey
+                          }
+                          smsConfiguration {
+                            provider
+                          }
+                        }
+                      }
+                    }
+                  variables:
+                    id: "1"
+              createApplication:
+                summary: Criar Aplicação
+                value:
+                  query: |
+                    mutation($name: String!, $channels: [ApplicationChannelInput!]!) {
+                      createApplication(name: $name, channels: $channels) {
+                        application {
+                          id
+                          name
+                        }
+                        errors
+                      }
+                    }
+                  variables:
+                    name: "Minha App"
+                    channels:
+                      - channel: EMAIL
+                        enabled: true
+                      - channel: WEB_PUSH
+                        enabled: true
+              sendEmailNotification:
+                summary: Enviar Notificação por Email
+                value:
+                  query: |
+                    mutation($applicationId: ID!, $recipient: String!, $subject: String!, $message: String!, $templateId: ID) {
+                      sendEmailNotification(
+                        applicationId: $applicationId
+                        recipient: $recipient
+                        subject: $subject
+                        message: $message
+                        templateId: $templateId
+                      ) {
+                        notification {
+                          id
+                          status
+                        }
+                        errors
+                      }
+                    }
+                  variables:
+                    applicationId: "1"
+                    recipient: "usuario@email.com"
+                    subject: "Assunto do Email"
+                    message: "Corpo do email"
+              sendWebPushNotification:
+                summary: Enviar Notificação Web Push
+                value:
+                  query: |
+                    mutation($applicationId: ID!, $title: String!, $body: String!, $subscriptionId: ID, $icon: String, $url: String) {
+                      sendWebPushNotification(
+                        applicationId: $applicationId
+                        title: $title
+                        body: $body
+                        subscriptionId: $subscriptionId
+                        icon: $icon
+                        url: $url
+                      ) {
+                        notification {
+                          id
+                          status
+                        }
+                        errors
+                      }
+                    }
+                  variables:
+                    applicationId: "1"
+                    title: "Nova Notificação"
+                    body: "Você tem uma nova mensagem!"
+              sendSmsNotification:
+                summary: Enviar Notificação por SMS
+                value:
+                  query: |
+                    mutation($applicationId: ID!, $phoneNumber: String!, $message: String!) {
+                      sendSmsNotification(
+                        applicationId: $applicationId
+                        phoneNumber: $phoneNumber
+                        message: $message
+                      ) {
+                        notification {
+                          id
+                          status
+                        }
+                        errors
+                      }
+                    }
+                  variables:
+                    applicationId: "1"
+                    phoneNumber: "+5511999999999"
+                    message: "Sua mensagem SMS"
+              notificationHistories:
+                summary: Histórico de Notificações
+                value:
+                  query: |
+                    query($applicationId: ID, $channel: ChannelEnum, $status: NotificationStatusEnum, $startDate: ISO8601DateTime, $endDate: ISO8601DateTime) {
+                      notificationHistories(
+                        applicationId: $applicationId
+                        channel: $channel
+                        status: $status
+                        startDate: $startDate
+                        endDate: $endDate
+                      ) {
+                        id
+                        channel
+                        status
+                        recipient
+                        sentAt
+                        deliveredAt
+                        errorMessage
+                      }
+                    }
+                  variables:
+                    applicationId: "1"
+                    channel: EMAIL
+                    status: DELIVERED
+              exportNotificationHistory:
+                summary: Exportar Histórico de Notificações
+                value:
+                  query: |
+                    mutation($applicationId: ID!, $format: ExportFormatEnum!, $startDate: ISO8601DateTime, $endDate: ISO8601DateTime) {
+                      exportNotificationHistory(
+                        applicationId: $applicationId
+                        format: $format
+                        startDate: $startDate
+                        endDate: $endDate
+                      ) {
+                        fileContent
+                        fileName
+                        mimeType
+                        errors
+                      }
+                    }
+                  variables:
+                    applicationId: "1"
+                    format: CSV
+              createWebPushSubscription:
+                summary: Criar Inscrição Web Push
+                value:
+                  query: |
+                    mutation($applicationId: ID!, $subscription: WebPushSubscriptionInput!) {
+                      createWebPushSubscription(
+                        applicationId: $applicationId
+                        subscription: $subscription
+                      ) {
+                        webPushSubscription {
+                          id
+                          endpoint
+                        }
+                        errors
+                      }
+                    }
+                  variables:
+                    applicationId: "1"
+                    subscription:
+                      endpoint: "https://fcm.googleapis.com/fcm/send/..."
+                      p256dh: "chave_p256dh"
+                      auth: "chave_auth"
+              setupEmailConfiguration:
+                summary: Configurar Email
+                value:
+                  query: |
+                    mutation($applicationId: ID!, $configuration: EmailConfigurationInput!) {
+                      setupEmailConfiguration(
+                        applicationId: $applicationId
+                        configuration: $configuration
+                      ) {
+                        emailConfiguration {
+                          id
+                          smtpHost
+                        }
+                        errors
+                      }
+                    }
+                  variables:
+                    applicationId: "1"
+                    configuration:
+                      smtpHost: "smtp.gmail.com"
+                      smtpPort: 587
+                      smtpUsername: "usuario@gmail.com"
+                      smtpPassword: "senha_app"
+                      fromEmail: "noreply@meuapp.com"
+                      fromName: "Meu App"
+              setupWebPushConfiguration:
+                summary: Configurar Web Push
+                value:
+                  query: |
+                    mutation($applicationId: ID!, $configuration: WebPushConfigurationInput!) {
+                      setupWebPushConfiguration(
+                        applicationId: $applicationId
+                        configuration: $configuration
+                      ) {
+                        webPushConfiguration {
+                          id
+                          vapidPublicKey
+                        }
+                        errors
+                      }
+                    }
+                  variables:
+                    applicationId: "1"
+                    configuration:
+                      vapidPublicKey: "sua_chave_publica"
+                      vapidPrivateKey: "sua_chave_privada"
+                      vapidEmail: "admin@meuapp.com"
+              emailTemplates:
+                summary: Listar Templates de Email
+                value:
+                  query: |
+                    query($applicationId: ID!) {
+                      emailTemplates(applicationId: $applicationId) {
+                        id
+                        name
+                        subject
+                        body
+                      }
+                    }
+                  variables:
+                    applicationId: "1"
+              uploadEmailTemplate:
+                summary: Upload de Template de Email
+                value:
+                  query: |
+                    mutation($applicationId: ID!, $name: String!, $subject: String!, $body: String!) {
+                      uploadEmailTemplate(
+                        applicationId: $applicationId
+                        name: $name
+                        subject: $subject
+                        body: $body
+                      ) {
+                        emailTemplate {
+                          id
+                          name
+                        }
+                        errors
+                      }
+                    }
+                  variables:
+                    applicationId: "1"
+                    name: "Template Boas Vindas"
+                    subject: "Bem-vindo ao {{app_name}}"
+                    body: "<h1>Olá {{user_name}}</h1><p>Bem-vindo!</p>"
+      responses:
+        '200':
+          description: Resposta GraphQL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+
+components:
+  schemas:
+    GraphQLRequest:
+      type: object
+      required:
+        - query
+      properties:
+        query:
+          type: string
+          description: Query ou Mutation GraphQL
+        variables:
+          type: object
+          description: Variáveis da query
+        operationName:
+          type: string
+          description: Nome da operação (opcional)
+
+    GraphQLResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          description: Dados retornados pela query
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphQLError'
+
+    GraphQLError:
+      type: object
+      properties:
+        message:
+          type: string
+        locations:
+          type: array
+          items:
+            type: object
+            properties:
+              line:
+                type: integer
+              column:
+                type: integer
+        path:
+          type: array
+          items:
+            type: string
+
+    # Enums
+    ChannelEnum:
+      type: string
+      enum:
+        - EMAIL
+        - SMS
+        - WEB_PUSH
+
+    NotificationStatusEnum:
+      type: string
+      enum:
+        - PENDING
+        - SENT
+        - DELIVERED
+        - FAILED
+
+    ExportFormatEnum:
+      type: string
+      enum:
+        - CSV
+        - PDF
+
+    # Types
+    Application:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationChannel'
+
+    ApplicationChannel:
+      type: object
+      properties:
+        id:
+          type: string
+        channel:
+          $ref: '#/components/schemas/ChannelEnum'
+        enabled:
+          type: boolean
+        emailConfiguration:
+          $ref: '#/components/schemas/EmailConfiguration'
+        webPushConfiguration:
+          $ref: '#/components/schemas/WebPushConfiguration'
+        smsConfiguration:
+          $ref: '#/components/schemas/SmsConfiguration'
+
+    EmailConfiguration:
+      type: object
+      properties:
+        id:
+          type: string
+        smtpHost:
+          type: string
+        smtpPort:
+          type: integer
+        smtpUsername:
+          type: string
+        fromEmail:
+          type: string
+        fromName:
+          type: string
+
+    WebPushConfiguration:
+      type: object
+      properties:
+        id:
+          type: string
+        vapidPublicKey:
+          type: string
+        vapidEmail:
+          type: string
+
+    SmsConfiguration:
+      type: object
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+        accountSid:
+          type: string
+        phoneNumber:
+          type: string
+
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+        channel:
+          $ref: '#/components/schemas/ChannelEnum'
+        status:
+          $ref: '#/components/schemas/NotificationStatusEnum'
+        recipient:
+          type: string
+        subject:
+          type: string
+        message:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+
+    NotificationHistory:
+      type: object
+      properties:
+        id:
+          type: string
+        channel:
+          $ref: '#/components/schemas/ChannelEnum'
+        status:
+          $ref: '#/components/schemas/NotificationStatusEnum'
+        recipient:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type: string
+          format: date-time
+        errorMessage:
+          type: string
+
+    EmailTemplate:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        subject:
+          type: string
+        body:
+          type: string
+
+    WebPushSubscription:
+      type: object
+      properties:
+        id:
+          type: string
+        endpoint:
+          type: string
+        p256dh:
+          type: string
+        auth:
+          type: string
+
+tags:
+  - name: GraphQL
+    description: Operações GraphQL para o sistema de notificações
+

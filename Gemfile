@@ -6,7 +6,7 @@ gem "bootsnap", require: false
 gem "tzinfo-data", platforms: %i[windows jruby]
 
 # Database
-gem "pg", "~> 1.1"
+gem "pg", "~> 1.6"
 
 # Web Server
 gem "puma", ">= 5.0"
